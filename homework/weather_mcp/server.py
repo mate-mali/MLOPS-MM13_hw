@@ -4,8 +4,13 @@ from datetime import datetime
 
 import httpx
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 
 mcp = FastMCP("WeatherMCP")
+# Disable DNS rebinding protection so Docker container hostnames are accepted
+mcp.settings.transport_security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=False
+)
 
 OWM_API_KEY: str = os.environ.get("OPENWEATHER_API_KEY", "")
 OWM_BASE: str = "https://api.openweathermap.org"
@@ -156,4 +161,4 @@ async def get_monthly_weather(city: str, month: int) -> dict:
 if __name__ == "__main__":
     import uvicorn
     port = int(os.environ.get("PORT", 8001))
-    uvicorn.run(mcp.sse_app(), host="0.0.0.0", port=port)
+    uvicorn.run(mcp.streamable_http_app(), host="0.0.0.0", port=port)

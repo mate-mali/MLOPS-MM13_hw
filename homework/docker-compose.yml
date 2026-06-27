@@ -10,9 +10,8 @@ services:
       - "8001:8001"
     restart: unless-stopped
     healthcheck:
-      # FastMCP SSE endpoint returns HTTP 200 on GET /sse
       test: ["CMD", "python", "-c",
-             "import urllib.request; urllib.request.urlopen('http://localhost:8001/sse', timeout=3)"]
+             "import socket; s=socket.create_connection(('localhost',8001), timeout=3); s.close()"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -26,7 +25,7 @@ services:
       VLLM_BASE_URL: ${VLLM_BASE_URL:-http://vllm:8000/v1}
       VLLM_MODEL: ${VLLM_MODEL:-Qwen/Qwen2.5-7B-Instruct}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      WEATHER_MCP_URL: http://weather-mcp:8001/sse
+      WEATHER_MCP_URL: http://weather-mcp:8001/mcp
       TAVILY_API_KEY: ${TAVILY_API_KEY}
       TAVILY_MCP_URL: ${TAVILY_MCP_URL:-https://mcp.tavily.com/mcp/}
     stdin_open: true

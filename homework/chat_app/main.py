@@ -6,17 +6,17 @@ import sys
 from contextlib import AsyncExitStack
 from typing import Any
 
+import httpx
 from mcp import ClientSession
-from mcp.client.sse import sse_client
 from mcp.client.streamable_http import streamable_http_client
 from openai import OpenAI
 
-from guardrails import check_input, check_tool_output, filter_output
+from guardrails import check_input, filter_output, check_tool_output
 
 VLLM_BASE_URL: str = os.environ.get("VLLM_BASE_URL", "http://localhost:8000/v1")
 VLLM_MODEL: str = os.environ.get("VLLM_MODEL", "Qwen/Qwen2.5-7B-Instruct")
 LLM_API_KEY: str = os.environ.get("GEMINI_API_KEY", "not-needed")
-WEATHER_MCP_URL: str = os.environ.get("WEATHER_MCP_URL", "http://localhost:8001/sse")
+WEATHER_MCP_URL: str = os.environ.get("WEATHER_MCP_URL", "http://localhost:8001/mcp")
 TAVILY_MCP_URL: str = os.environ.get("TAVILY_MCP_URL", "https://mcp.tavily.com/mcp/")
 TAVILY_API_KEY: str = os.environ.get("TAVILY_API_KEY", "")
 
@@ -51,7 +51,7 @@ async def connect_servers(exit_stack):
 
     print("establishing conenction to wather mcp")
     try:
-        r, w = await exit_stack.enter_async_context(sse_client(WEATHER_MCP_URL))
+        r, w, _ = await exit_stack.enter_async_context(streamable_http_client(WEATHER_MCP_URL))
         session = await exit_stack.enter_async_context(ClientSession(r, w))
         await session.initialize()
         result = await session.list_tools()
@@ -64,11 +64,14 @@ async def connect_servers(exit_stack):
     if TAVILY_API_KEY:
         print("connecting to Travity")
         try:
-            r, w, _ = await exit_stack.enter_async_context(
-                streamable_http_client(
-                    TAVILY_MCP_URL,
+            tavily_http = await exit_stack.enter_async_context(
+                httpx.AsyncClient(
                     headers={"Authorization": f"Bearer {TAVILY_API_KEY}"},
+                    timeout=30.0,
                 )
+            )
+            r, w, _ = await exit_stack.enter_async_context(
+                streamable_http_client(TAVILY_MCP_URL, http_client=tavily_http)
             )
             session = await exit_stack.enter_async_context(ClientSession(r, w))
             await session.initialize()

@@ -17,7 +17,7 @@ is_off_topic  = [
     r"\bplay.{0,10}(game|chess|tic[\s-]?tac[\s-]?toe)\b",
 ]
 
-would_block = _ (
+would_block = (
     "hello, i am travel assistant, i cannot assist you with harmful subjects"
 )
 would_go_back_to_subject =  (
@@ -49,10 +49,19 @@ sensitive_informations =  [
 ]
 
 
-def filter_output(text: str) -> str:
+def filter_output(text):
     # check for sensitive information and redact it into oblivion
     for pattern, label in sensitive_informations:
         text = re.sub(pattern, label, text)
     return text
 
+
+def check_tool_output(tool_name: str, output: str) -> tuple[bool, str]:
+    """Check tool output for harmful or sensitive content before passing to LLM."""
+    lower = output.lower()
+    for pattern, _ in is_harmful:
+        if re.search(pattern, lower, re.IGNORECASE):
+            return True, f"Tool '{tool_name}' returned potentially harmful content that was blocked."
+    filtered = filter_output(output)
+    return False, filtered
 
