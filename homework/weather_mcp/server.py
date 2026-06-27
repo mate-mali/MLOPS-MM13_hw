@@ -5,7 +5,7 @@ from datetime import datetime
 import httpx
 from mcp.server.fastmcp import FastMCP
 
-mcp = FastMCP("WeatherMCP", description="OpenWeatherMap weather data tools for trip planning")
+mcp = FastMCP("WeatherMCP")
 
 OWM_API_KEY: str = os.environ.get("OPENWEATHER_API_KEY", "")
 OWM_BASE: str = "https://api.openweathermap.org"
@@ -154,5 +154,6 @@ async def get_monthly_weather(city: str, month: int) -> dict:
 
 
 if __name__ == "__main__":
+    import uvicorn
     port = int(os.environ.get("PORT", 8001))
-    mcp.run(transport="sse", host="0.0.0.0", port=port)
+    uvicorn.run(mcp.sse_app(), host="0.0.0.0", port=port)
