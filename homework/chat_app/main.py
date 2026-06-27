@@ -15,6 +15,7 @@ from guardrails import check_input, check_tool_output, filter_output
 
 VLLM_BASE_URL: str = os.environ.get("VLLM_BASE_URL", "http://localhost:8000/v1")
 VLLM_MODEL: str = os.environ.get("VLLM_MODEL", "Qwen/Qwen2.5-7B-Instruct")
+LLM_API_KEY: str = os.environ.get("GEMINI_API_KEY", "not-needed")
 WEATHER_MCP_URL: str = os.environ.get("WEATHER_MCP_URL", "http://localhost:8001/sse")
 TAVILY_MCP_URL: str = os.environ.get("TAVILY_MCP_URL", "https://mcp.tavily.com/mcp/")
 TAVILY_API_KEY: str = os.environ.get("TAVILY_API_KEY", "")
@@ -134,8 +135,8 @@ async def call_tool(name,args,tools,sessions):
 #main function - chat
 
 async def chat(tools, sessions):
-    client = OpenAI(base_url=VLLM_BASE_URL, api_key="not-needed")
-    openai_tools = _to_openai_tools(tools)
+    client = OpenAI(base_url=VLLM_BASE_URL, api_key=LLM_API_KEY)
+    openai_tools = to_openai_tools(tools)
 
     # Full conversation history (stateless: all messages re-sent every turn)
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
@@ -237,7 +238,7 @@ async def main():
         tools, sessions = await connect_servers(stack)
         if not sessions:
             print("No sessions initatied, running without sessions, may couse issues and other complicated stuff\n")
-        await _chat(tools, sessions)
+        await chat(tools, sessions)
 
 
 if __name__ == "__main__":

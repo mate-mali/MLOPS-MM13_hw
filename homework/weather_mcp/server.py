@@ -15,8 +15,16 @@ MONTH_NAMES = [
     "July", "August", "September", "October", "November", "December",
 ]
 
-async def _geocode(city: str) -> tuple[float, float, str]:
-    #function for geocoding 
+#added docstring because otherwise these refuse to launch without separate definitions in json
+async def geocode(city: str) -> tuple[float, float, str]:
+    """
+    Use this function to convert from name of the city.
+
+    If name is insufficient to derive placement of the city, prompt further for details like country.
+
+    Args:
+        City name
+    """
     if not OWM_API_KEY:
         raise RuntimeError("please provide api ")
 
@@ -52,7 +60,7 @@ async def get_daily_forecast(city: str, days: int = 7) -> dict:
         days: Number of forecast days, 1–16. Defaults to 7.
     """
     days = max(1, min(16, int(days)))
-    lat, lon, display_name = await _geocode(city)
+    lat, lon, display_name = await geocode(city)
 
     async with httpx.AsyncClient(timeout=10.0) as client:
         resp = await client.get(
@@ -113,7 +121,7 @@ async def get_monthly_weather(city: str, month: int) -> dict:
     if not 1 <= month <= 12:
         return {"error": "month must be between 1 (January) and 12 (December)."}
 
-    lat, lon, display_name = await _geocode(city)
+    lat, lon, display_name = await geocode(city)
 
     async with httpx.AsyncClient(timeout=10.0) as client:
         resp = await client.get(
@@ -128,7 +136,7 @@ async def get_monthly_weather(city: str, month: int) -> dict:
         resp.raise_for_status()
         data = resp.json()
 
-    def _stat(key: str) -> dict:
+    def stat(key: str) -> dict:
         s = data.get(key, {})
         return {k: s[k] for k in ("mean", "min", "max", "median") if k in s}
 
@@ -137,10 +145,10 @@ async def get_monthly_weather(city: str, month: int) -> dict:
         "month": MONTH_NAMES[month - 1],
         "latitude": lat,
         "longitude": lon,
-        "temperature_c": _stat("temperature"),
-        "precipitation_mm": _stat("precipitation"),
-        "humidity_pct": _stat("humidity"),
-        "wind_speed_ms": _stat("wind"),
+        "temperature_c": stat("temperature"),
+        "precipitation_mm": stat("precipitation"),
+        "humidity_pct": stat("humidity"),
+        "wind_speed_ms": stat("wind"),
         "sunshine_hours": data.get("sunshine_hours"),
     }
 
