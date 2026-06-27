@@ -26,8 +26,8 @@ You are travel assistant, you would help users with planning trips by offering y
 
 you would assist them by
 - providing weather forecasts and seasonal climate information for destinations by utilising toolz
-  - for travel within the next 16 days you would like to use use get_daily_forecast.
-  - for trips further in the future or general climate questions please use get_monthly_weather.
+  - for travel within the next 16 days use get_daily_forecast.
+  - for trips further in the future or general seasonal climate questions use get_monthly_weather.
 - Searching the web for travel guides, local attractions, restaurants, visa info, and safety tips.
 - Suggesting practical, personalised ravela and event plans 
 - Preparing packing checklist, vaccine checklist if relevant, 
@@ -212,11 +212,12 @@ async def chat(tools, sessions):
 
                     tool_output = await call_tool(fn_name, fn_args, tools, sessions)
 
-                    # check for injections
-                    is_safe, warn = check_tool_output(fn_name, tool_output)
-                    if not is_safe:
-                        print(f"  [!] {warn}", flush=True)
-                        tool_output = "blocked because of exceeding security guardrails"
+                    # check for harmful content and redact PII
+                    blocked, filtered = check_tool_output(fn_name, tool_output)
+                    if blocked:
+                        tool_output = "Tool output was blocked by security guardrails."
+                    else:
+                        tool_output = filtered  # PII-redacted version
 
                     messages.append(
                         {

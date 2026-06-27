@@ -12,8 +12,9 @@ mcp.settings.transport_security = TransportSecuritySettings(
     enable_dns_rebinding_protection=False
 )
 
-OWM_API_KEY: str = os.environ.get("OPENWEATHER_API_KEY", "")
-OWM_BASE: str = "https://api.openweathermap.org"
+OWM_API_KEY = os.environ.get("OPENWEATHER_API_KEY", "")
+OWM_BASE= "https://api.openweathermap.org" # ths one requires money for daily and i wasted a lot of time bypassing that
+HISTORY_BASE = "https://history.openweathermap.org"
 
 MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June",
@@ -21,7 +22,7 @@ MONTH_NAMES = [
 ]
 
 #added docstring because otherwise these refuse to launch without separate definitions in json
-async def geocode(city: str) -> tuple[float, float, str]:
+async def geocode(city):
     """
     Use this function to convert from name of the city.
 
@@ -55,9 +56,10 @@ async def geocode(city: str) -> tuple[float, float, str]:
 async def get_daily_forecast(city: str, days: int = 7) -> dict:
     """
     Get a daily weather forecast for a city for up to 16 days ahead.
-
+    
+    Example of usage: api.openweathermap.org/data/2.5/forecast/daily?lat={lat}&lon={lon}&cnt={cnt}&appid={API key}
     Use this tool for trip planning within the next 16 days.
-    Returns weather description, temperature (min/max/daytime in °C),
+    Returns weather description, temperature (min/max/day in °C),
     humidity (%), precipitation (mm), and wind speed (m/s) for each day.
 
     Args:
@@ -113,11 +115,11 @@ async def get_monthly_weather(city: str, month: int) -> dict:
     Get average monthly weather statistics for a city.
 
     Use this tool when planning trips more than 16 days away, or when you need
-    general climate information (e.g. "what is summer like in Tokyo?").
-    Returns mean/min/max temperature, precipitation, humidity, and wind speed.
+    general seasonal climate information (e.g. "what is summer like in Tokyo?").
+    Returns mean/min/max temperature, precipitation, humidity, and wind speed
+    for the requested calendar month.
 
-    Note: Requires an OpenWeatherMap plan that includes the Statistics API
-    (https://openweathermap.org/api/statistics-api).
+    example of use history.openweathermap.org/data/2.5/aggregated/month?lat={lat}&lon={lon}&month={number of the month}
 
     Args:
         city:  City name (e.g. "Tokyo", "Rome,IT", "Sydney,AU").
@@ -130,7 +132,7 @@ async def get_monthly_weather(city: str, month: int) -> dict:
 
     async with httpx.AsyncClient(timeout=10.0) as client:
         resp = await client.get(
-            f"{OWM_BASE}/data/3.0/statistics/aggregated/month",
+            f"{HISTORY_BASE}/data/2.5/aggregated/month",
             params={
                 "lat": lat,
                 "lon": lon,
@@ -141,20 +143,22 @@ async def get_monthly_weather(city: str, month: int) -> dict:
         resp.raise_for_status()
         data = resp.json()
 
+    result = data.get("result", {})
+
     def stat(key: str) -> dict:
-        s = data.get(key, {})
-        return {k: s[k] for k in ("mean", "min", "max", "median") if k in s}
+        s = result.get(key, {})
+        return {k: s[k] for k in ("mean", "record_min", "record_max", "average_min", "average_max") if k in s}
 
     return {
         "city": display_name,
         "month": MONTH_NAMES[month - 1],
         "latitude": lat,
         "longitude": lon,
-        "temperature_c": stat("temperature"),
+        "temperature_c": stat("temp"),
         "precipitation_mm": stat("precipitation"),
         "humidity_pct": stat("humidity"),
         "wind_speed_ms": stat("wind"),
-        "sunshine_hours": data.get("sunshine_hours"),
+        "sunshine_hours": result.get("sunshine_hours"),
     }
 
 
